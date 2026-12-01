@@ -54,7 +54,7 @@ spec:
           persistentVolumeClaim:
             {{- $refName := include "drupal.referenceEnvironment" $ }}
             {{- $useReferenceClaim := false }}
-            {{- if and (eq $.Values.shell.mount.storageClassName "silta-shared") (eq (include "silta-cluster.rclone.has-provisioner" $) "true") }}
+            {{- if and (eq $.Values.referenceData.storageClassName "silta-shared") (eq (include "silta-cluster.rclone.has-provisioner" $) "true") }}
             {{- /* The reference environment names its claim <env>-reference on a cluster with the rclone provisioner.
                    Fall back to <env>-reference-data only when lookup finds that legacy claim and no new one. Under
                    helm template (ArgoCD) lookup finds nothing, so the claim the reference environment creates wins. */}}

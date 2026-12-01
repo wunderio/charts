@@ -127,6 +127,43 @@ tests:
           persistentVolumeClaim:
             claimName: foo-reference-data
 
+  - it: Picks the reference data PVC by the reference data storage class, not the shell mount's
+    template: post-release.yaml
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    set:
+      shell:
+        mount:
+          storageClassName: nfs-shared
+      referenceData:
+        referenceEnvironment: 'FOO'
+        storageClassName: silta-shared
+    asserts:
+    - contains:
+        path: spec.template.spec.volumes
+        content:
+          name: "reference-data-volume"
+          persistentVolumeClaim:
+            claimName: foo-reference
+
+  - it: Uses the legacy reference data PVC name when reference data is not on silta-shared
+    template: post-release.yaml
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    set:
+      referenceData:
+        referenceEnvironment: 'FOO'
+        storageClassName: nfs-shared
+    asserts:
+    - contains:
+        path: spec.template.spec.volumes
+        content:
+          name: "reference-data-volume"
+          persistentVolumeClaim:
+            claimName: foo-reference-data
+
   - it: is not mounted on the main deployment
     template: post-release.yaml
     asserts:
