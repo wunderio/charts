@@ -30,6 +30,12 @@ spec:
       labels:
         release: {{ .Release.Name }}
         deployment: placeholder-upscaler
+      {{- with (index .Values "silta-downscaler").api }}
+      {{- if and .enabled .token }}
+      annotations:
+        apiToken-checksum: {{ .token | sha256sum }}
+      {{- end }}
+      {{- end }}
     spec:
       enableServiceLinks: false
       serviceAccountName: {{ .Release.Name }}-downscaler
@@ -66,9 +72,29 @@ spec:
           - name: API_TOKEN
             valueFrom:
               secretKeyRef:
-                name: {{ required "silta-downscaler.api.tokenSecret.name is required when the API is enabled" .tokenSecret.name }}
+                {{- if .token }}
+                name: {{ $.Release.Name }}-downscaler-api
+                key: token
+                {{- else }}
+                name: {{ required "silta-downscaler.api.token or api.tokenSecret.name is required when the API is enabled" .tokenSecret.name }}
                 key: {{ .tokenSecret.key | default "token" }}
+                {{- end }}
           {{- end }}
           {{- end }}
+
+{{- with (index .Values "silta-downscaler").api }}
+{{- if and .enabled .token }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $.Release.Name }}-downscaler-api
+  labels:
+    release: {{ $.Release.Name }}
+type: Opaque
+data:
+  token: {{ .token | b64enc | quote }}
+{{- end }}
+{{- end }}
 
 {{- end }}
