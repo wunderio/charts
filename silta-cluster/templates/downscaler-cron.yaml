@@ -17,9 +17,7 @@ spec:
           - name: downscaler-cron
             image: '{{ index (index .Values "silta-downscaler") "image" }}:{{ index (index .Values "silta-downscaler") "imageTag" }}'
             imagePullPolicy: Always
-            command: ["/bin/sh", "-c"]
-            args:
-              - node downscale
+            args: ["/bin/silta-downscaler", "downscale"]
             resources:
               {{ index (index .Values "silta-downscaler") "resources" | toYaml | nindent 14 }}
             env:
