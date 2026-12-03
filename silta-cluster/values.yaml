@@ -452,7 +452,7 @@ cert-manager:
 silta-downscaler:
   enabled: false
   image: wunderio/silta-downscaler
-  imageTag: "v1"
+  imageTag: "v2"
   # A cron schedule to determine when applications will be downscaled.
   schedule: "0 4,18 * * *"
   # How long should releases be kept by default.
