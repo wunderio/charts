@@ -12,5 +12,9 @@ data:
     {{ . }}
     {{- end }}
   {{- end }}
+  revokedKeys: |
+  {{- range .Values.gitAuth.revokedKeys }}
+    {{ . }}
+  {{- end }}
 
 {{- end }}
