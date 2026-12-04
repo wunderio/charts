@@ -1,5 +1,5 @@
 name: simple
-version: 1.18.0
+version: 1.18.1
 apiVersion: v2
 dependencies:
 - name: silta-release

@@ -29,6 +29,17 @@ tests:
           path: metadata.name
           value: 'RELEASE-NAME-crt'
 
+  - it: letsencrypt - certificate uses an RSA 3072 private key
+    template: drupal-certificate.yaml
+    asserts:
+      - documentIndex: 0
+        equal:
+          path: spec.privateKey
+          value:
+            algorithm: RSA
+            size: 3072
+            rotationPolicy: Always
+
   - it: letsencrypt - certificate has ACME temporary certificate annotation
     template: drupal-certificate.yaml
     asserts:
