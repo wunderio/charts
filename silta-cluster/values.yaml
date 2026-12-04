@@ -373,6 +373,16 @@ gitAuth:
     username: ''
     password: ''
   authorizedKeys: []
+  # Client key policy, needs silta-ssh-bridge with key policy support (wunderio/silta-ssh-bridge#10).
+  # The defaults accept every key, as before.
+  keyPolicy:
+    # Comma-separated key types to accept, e.g. "ssh-rsa". Empty accepts all.
+    allowedKeyTypes: ""
+    # Reject RSA keys smaller than this, e.g. 3072. 0 disables the check.
+    minRSABits: 0
+  # Revoked client keys, as authorized_keys lines or SHA256 fingerprints ("SHA256:...").
+  # Changes reach the running bridge without a restart, usually within a minute.
+  revokedKeys: []
   scope: ''
   outsideCollaborators: true
   allowedIps: []
