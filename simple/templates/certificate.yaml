@@ -45,6 +45,8 @@ spec:
     name: {{ $context_ssl.issuer }}
     kind: ClusterIssuer
   privateKey:
+    algorithm: RSA
+    size: 3072
     rotationPolicy: "Always"
 ---
 {{- end }}
@@ -98,6 +100,8 @@ spec:
     name: {{ $domain.ssl.issuer }}
     kind: ClusterIssuer
   privateKey:
+    algorithm: RSA
+    size: 3072
     rotationPolicy: "Always"
 ---
 {{- end }}

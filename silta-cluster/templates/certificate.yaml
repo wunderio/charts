@@ -51,6 +51,8 @@ spec:
           {{- end }}
 {{- end }}
   privateKey:
+    algorithm: RSA
+    size: 3072
     rotationPolicy: "Always"
 ---
 {{- else if eq .Values.ssl.issuer "selfsigned" }}
@@ -83,6 +85,8 @@ spec:
     name: {{ .Values.ssl.issuer }}
     kind: ClusterIssuer
   privateKey:
+    algorithm: RSA
+    size: 3072
     rotationPolicy: "Always"
 ---
 {{- else if eq .Values.ssl.issuer "custom" }}
