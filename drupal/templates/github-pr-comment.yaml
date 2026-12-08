@@ -71,7 +71,7 @@ spec:
                   -H "Authorization: token ${TOKEN}" \
                   -H "Accept: application/vnd.github+json" \
                   -d "$(jq -n --rawfile body /comment/comment-body.txt '{body: $body}')" \
-                  "https://api.github.com/repos/${REPO}/issues/${PR_NUMBER}/comments/${EXISTING_ID}" \
+                  "https://api.github.com/repos/${REPO}/issues/comments/${EXISTING_ID}" \
                   >/dev/null && echo "Updated existing PR comment." || echo "WARNING: Failed to update PR comment."
               else
                 curl -sf -X POST \

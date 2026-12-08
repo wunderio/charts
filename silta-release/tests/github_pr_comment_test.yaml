@@ -55,3 +55,18 @@ tests:
       - notMatchRegex:
           path: spec.template.spec.containers[0].args[0]
           pattern: "\\(Secret github-pr-token\\)"
+
+  # GitHub edits a comment at /repos/{owner}/{repo}/issues/comments/{id}. The
+  # same path with the PR number in it returns 404, so the comment never changes.
+  - it: updates the existing comment at GitHub's comment endpoint
+    documentIndex: 0
+    set:
+      github.prComment.prNumber: "5"
+      github.prComment.repository: wunderio/client-fi-test
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].args[0]
+          pattern: "\"https://api\\.github\\.com/repos/\\$\\{REPO\\}/issues/comments/\\$\\{EXISTING_ID\\}\""
+      - notMatchRegex:
+          path: spec.template.spec.containers[0].args[0]
+          pattern: "/issues/\\$\\{PR_NUMBER\\}/comments/"
