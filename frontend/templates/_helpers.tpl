@@ -341,3 +341,44 @@ Name of the Secret holding the nginx basic auth user file (key ".htaccess").
 {{- define "frontend.basicauth.secretName" -}}
 {{ .Values.nginx.basicauth.existingSecret | default (printf "%s-secrets-frontend" .Release.Name) }}
 {{- end }}
+
+{{- /* "true" when an env value is a plain scalar (or null). */}}
+{{- define "services.envIsPlain" -}}
+{{- if or (kindIs "string" .) (kindIs "int" .) (kindIs "int64" .) (kindIs "float64" .) (kindIs "bool" .) (kindIs "invalid" .) }}true{{ end -}}
+{{- end }}
+
+{{- /* The service's env entries that go into its Secret, as YAML (name: value). Args: dict Values, service. */}}
+{{- define "services.envSecretData" -}}
+{{- $data := dict -}}
+{{- range $key, $val := (.service | default dict).env -}}
+{{- if include "services.envIsPlain" $val -}}
+{{- $str := ternary "" (toString $val) (kindIs "invalid" $val) -}}
+{{- if not (contains "$(" $str) -}}
+{{- if not (regexMatch "^[-._a-zA-Z0-9]+$" (toString $key)) -}}
+{{- fail (printf "env %q can't be stored in a Secret (keys may only contain letters, digits, '-', '_' and '.'); keep it plain with {value: ...}" $key) -}}
+{{- end -}}
+{{- $_ := set $data (toString $key) $str -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- toYaml $data -}}
+{{- end }}
+
+{{- /* The service's own env entries for a container. Args: dict Values, Release, serviceName, service. */}}
+{{- define "services.userEnv" -}}
+{{- $secret := fromYaml (include "services.envSecretData" .) -}}
+{{- $secretName := printf "%s-%s-env" .Release.Name .serviceName -}}
+{{- range $key, $val := (.service | default dict).env }}
+- name: {{ $key }}
+{{- if hasKey $secret (toString $key) }}
+  valueFrom:
+    secretKeyRef:
+      name: {{ $secretName }}
+      key: {{ $key }}
+{{- else if include "services.envIsPlain" $val }}
+  value: {{ $val | quote }}
+{{- else }}
+  {{ $val | toYaml | indent 2 | trim }}
+{{- end }}
+{{- end }}
+{{- end }}

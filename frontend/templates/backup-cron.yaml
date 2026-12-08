@@ -119,14 +119,7 @@ spec:
                 {{- $backupCommand | nindent 16 }}
             env:
             {{- include "services.env" (dict "Values" $.Values "Release" $.Release "service" $service) | nindent 12 }}
-            {{- range $key, $val := $service.env }}
-            - name: {{ $key }}
-            {{- if or (kindIs "string" $val) (kindIs "int" $val) (kindIs "float64" $val) (kindIs "bool" $val) (kindIs "invalid" $val) }}
-              value: {{ $val | quote }}
-            {{- else }}
-              {{ $val | toYaml | indent 16 | trim }}
-            {{- end }}
-            {{- end }}
+            {{- include "services.userEnv" (dict "Values" $.Values "Release" $.Release "serviceName" $index "service" $service) | nindent 12 }}
             volumeMounts:
               - name: {{ $.Release.Name }}-backup
                 mountPath: /backup_archive

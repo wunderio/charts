@@ -55,7 +55,10 @@ tests:
           path: spec.jobTemplate.spec.template.spec.containers[1].env
           content:
             name: plain
-            value: baz
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-foo-env
+                key: plain
       - contains:
           path: spec.jobTemplate.spec.template.spec.containers[1].env
           content:
