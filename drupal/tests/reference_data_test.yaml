@@ -38,7 +38,7 @@ tests:
           mountPath: "/app/reference-data"
           readOnly: true
 
-  - it: By default no reference data PVC or CronJob is created, but the reference volume is mounted for the post-release job (with provisioner)
+  - it: By default no reference data PVC or CronJob is created, but the reference volume is mounted for the post-release job (with provisioner, lookup finds nothing as under helm template and ArgoCD)
     template: post-release.yaml
     capabilities:
       apiVersions:
@@ -61,7 +61,7 @@ tests:
         content:
           name: "reference-data-volume"
           persistentVolumeClaim:
-            claimName: foo-reference-data
+            claimName: foo-reference
     - contains:
         path: spec.template.spec.containers[0].volumeMounts
         content:
@@ -97,6 +97,72 @@ tests:
           name: "reference-data-volume"
           persistentVolumeClaim:
             claimName: foo-reference
+
+  - it: Falls back to the legacy reference data PVC when lookup finds only that one
+    template: post-release.yaml
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    kubernetesProvider:
+      scheme:
+        "v1/PersistentVolumeClaim":
+          gvr:
+            version:  "v1"
+            resource: "persistentvolumeclaims"
+          namespaced: true
+      objects:
+        - kind: PersistentVolumeClaim
+          apiVersion: v1
+          metadata:
+            name: foo-reference-data
+            namespace: NAMESPACE
+    set:
+      referenceData:
+        referenceEnvironment: 'FOO'
+    asserts:
+    - contains:
+        path: spec.template.spec.volumes
+        content:
+          name: "reference-data-volume"
+          persistentVolumeClaim:
+            claimName: foo-reference-data
+
+  - it: Picks the reference data PVC by the reference data storage class, not the shell mount's
+    template: post-release.yaml
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    set:
+      shell:
+        mount:
+          storageClassName: nfs-shared
+      referenceData:
+        referenceEnvironment: 'FOO'
+        storageClassName: silta-shared
+    asserts:
+    - contains:
+        path: spec.template.spec.volumes
+        content:
+          name: "reference-data-volume"
+          persistentVolumeClaim:
+            claimName: foo-reference
+
+  - it: Uses the legacy reference data PVC name when reference data is not on silta-shared
+    template: post-release.yaml
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    set:
+      referenceData:
+        referenceEnvironment: 'FOO'
+        storageClassName: nfs-shared
+    asserts:
+    - contains:
+        path: spec.template.spec.volumes
+        content:
+          name: "reference-data-volume"
+          persistentVolumeClaim:
+            claimName: foo-reference-data
 
   - it: is not mounted on the main deployment
     template: post-release.yaml

@@ -52,21 +52,23 @@ spec:
         {{- if or (eq .Values.referenceData.referenceEnvironment .Values.environmentName) (not .Values.referenceData.skipMount) }}
         - name: reference-data-volume
           persistentVolumeClaim:
-            {{- if 
-              and 
-                ( and 
-                  (eq $.Values.shell.mount.storageClassName "silta-shared" ) 
-                  ( eq ( include "silta-cluster.rclone.has-provisioner" $ ) "true" )
-                ) 
-                (
-                  or
-                    (eq .Values.referenceData.referenceEnvironment .Values.environmentName) 
-                    (lookup "v1" "PersistentVolumeClaim" .Release.Namespace (printf "%s-reference" (include "drupal.referenceEnvironment" $ )))
-                ) 
-            }}
-            claimName: {{ include "drupal.referenceEnvironment" . }}-reference
+            {{- $refName := include "drupal.referenceEnvironment" $ }}
+            {{- $useReferenceClaim := false }}
+            {{- if and (eq $.Values.referenceData.storageClassName "silta-shared") (eq (include "silta-cluster.rclone.has-provisioner" $) "true") }}
+            {{- /* The reference environment names its claim <env>-reference on a cluster with the rclone provisioner.
+                   Fall back to <env>-reference-data only when lookup finds that legacy claim and no new one. Under
+                   helm template (ArgoCD) lookup finds nothing, so the claim the reference environment creates wins. */}}
+            {{- $useReferenceClaim = true }}
+            {{- if ne .Values.referenceData.referenceEnvironment .Values.environmentName }}
+            {{- if and (not (lookup "v1" "PersistentVolumeClaim" .Release.Namespace (printf "%s-reference" $refName))) (lookup "v1" "PersistentVolumeClaim" .Release.Namespace (printf "%s-reference-data" $refName)) }}
+            {{- $useReferenceClaim = false }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- if $useReferenceClaim }}
+            claimName: {{ $refName }}-reference
             {{- else }}
-            claimName: {{ include "drupal.referenceEnvironment" . }}-reference-data
+            claimName: {{ $refName }}-reference-data
             {{- end }}
         {{- end -}}
         {{- end }}
