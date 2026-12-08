@@ -71,6 +71,16 @@ spec:
             value: /app/authorized_keys
           - name: PORT
             value: "9022"
+          - name: REVOKED_KEYS_PATH
+            value: /app/policy/revoked_keys
+          {{- with (.Values.gitAuth.keyPolicy).allowedKeyTypes }}
+          - name: ALLOWED_KEY_TYPES
+            value: {{ . | quote }}
+          {{- end }}
+          {{- with (.Values.gitAuth.keyPolicy).minRSABits }}
+          - name: MIN_RSA_BITS
+            value: {{ . | quote }}
+          {{- end }}
           {{- end }}
           {{- if .Values.gitAuth.keyserver.enabled }}
           - name: GITAUTH_URL
@@ -94,6 +104,10 @@ spec:
           subPath: authorizedKeys
         - mountPath: /app/recordings
           name: recordings
+        # Mounted as a directory, not with subPath, so ConfigMap updates reach the pod.
+        - mountPath: /app/policy
+          name: sshd-jumphost-policy
+          readOnly: true
         {{- else }}
         - name: shell-keys
           mountPath: /etc/ssh/keys
@@ -115,6 +129,12 @@ spec:
       - name: recordings
         persistentVolumeClaim:
           claimName: {{ .Release.Name }}-shell-recordings
+      - name: sshd-jumphost-policy
+        configMap:
+          name: {{ .Release.Name }}-sshd-jumphost
+          items:
+            - key: revokedKeys
+              path: revoked_keys
       {{- end }}
       {{- if eq .Values.gitAuth.mode "bridge" }}
       serviceAccountName: {{ .Release.Name }}-sshbridge
