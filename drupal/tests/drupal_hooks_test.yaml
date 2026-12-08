@@ -109,3 +109,32 @@ tests:
       - equal:
           path: metadata.annotations['argocd.argoproj.io/sync-wave']
           value: "1"
+
+  # The user command must start on its own line. The helpers before it trim
+  # their whitespace, and without Elasticsearch the command used to land right
+  # after the database wait loop ("doneecho ..."), a bash syntax error.
+  - it: puts the pre-release command on its own line without Elasticsearch
+    template: pre-release.yaml
+    set:
+      elasticsearch.enabled: false
+      php.preupgrade.command: drush deploy
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].args[0]
+          pattern: (?m)^\s*done\n\s*drush deploy\s*$
+
+  # With a backup the command used to be glued to the backup's last line
+  # ("ls -lh /backups/*drush deploy"), so it never ran and nothing failed.
+  - it: puts the pre-release command on its own line after the backup
+    template: pre-release.yaml
+    set:
+      argocd.enabled: true
+      php.preupgrade.backup: true
+      php.preupgrade.command: drush deploy
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].args[0]
+          pattern: (?m)^\s*drush deploy\s*$
+      - notMatchRegex:
+          path: spec.template.spec.containers[0].args[0]
+          pattern: \S+drush deploy
