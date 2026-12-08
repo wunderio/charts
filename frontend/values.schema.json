@@ -263,6 +263,16 @@
               "metrics": { "type": "array" }
             }
           },
+          "podDisruptionBudget": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "enabled": { "type": "boolean" },
+              "minAvailable": { "type": ["integer", "string"] },
+              "maxUnavailable": { "type": ["integer", "string"] }
+            },
+            "not": { "required": ["minAvailable", "maxUnavailable"] }
+          },
           "resources": {
             "type": "object",
             "additionalProperties": false,

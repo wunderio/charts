@@ -458,3 +458,24 @@ tests:
           path: metadata.name
           value: a-release-name-which-is-forty-characters-backup-f5a5
         documentIndex: 1
+
+  - it: references the service's env Secret for plain values
+    set:
+      services:
+        foo:
+          env:
+            TOKEN: s3cret
+          cron:
+            nightly:
+              command: echo hi
+              schedule: "0 4 * * *"
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-foo-env
+                key: TOKEN
+

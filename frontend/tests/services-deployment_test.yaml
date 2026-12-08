@@ -54,7 +54,10 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: bar
-            value: baz
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-foo-env
+                key: bar
       - contains:
           path: spec.template.spec.containers[0].env
           content:
@@ -88,7 +91,10 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: plain
-            value: baz
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-foo-env
+                key: plain
       - contains:
           path: spec.template.spec.containers[0].env
           content:
@@ -449,3 +455,75 @@ tests:
             preStop:
               exec:
                 command: ['/bin/echo', 'qux']
+
+  - it: keeps {value} entries, $( values and the chart's own env plain
+    template: services-deployment.yaml
+    set:
+      services:
+        foo:
+          env:
+            KEEP: {value: on-purpose}
+            URL: "https://$(HOST)/v1"
+            EMPTY: null
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: KEEP
+            value: on-purpose
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: URL
+            value: "https://$(HOST)/v1"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: EMPTY
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-foo-env
+                key: EMPTY
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: RELEASE_NAME
+            value: RELEASE-NAME
+
+  - it: restarts pods when an env value changes (checksum)
+    template: services-deployment.yaml
+    set:
+      services:
+        foo:
+          env:
+            bar: baz
+    asserts:
+      - exists:
+          path: spec.template.metadata.annotations.envSecret-checksum
+      - matchRegex:
+          path: spec.template.metadata.annotations.envSecret-checksum
+          pattern: ^[0-9a-f]{64}$
+
+  - it: references the env Secret in the post-install Job
+    template: services-deployment.yaml
+    set:
+      services:
+        foo:
+          image: 'bar'
+          postinstall:
+            command: echo hi
+          env:
+            TOKEN: s3cret
+    asserts:
+      - documentSelector:
+          path: kind
+          value: Job
+        contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-foo-env
+                key: TOKEN
+

@@ -278,6 +278,16 @@ services: {}
   #         name: cpu
   #         targetAverageUtilization: 80
 
+  #   # PodDisruptionBudget for this service's pods, so node drains and cluster autoscaler
+  #   # scale-downs never evict more of them than allowed. Set minAvailable or maxUnavailable
+  #   # (a number or a percentage), not both; with neither, minAvailable is 1.
+  #   # With a single replica and minAvailable 1, no eviction is allowed at all: the pod's node
+  #   # cannot be drained until the PDB is removed or the service runs more replicas.
+  #   # see: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
+  #   podDisruptionBudget:
+  #     enabled: false
+  #     minAvailable: 1
+
   #   resources:
   #     requests:
   #       cpu: 200m

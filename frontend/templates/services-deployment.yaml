@@ -28,6 +28,11 @@ spec:
       annotations:
         # We use a checksum to redeploy the pods when the configMap changes.
         configMap-checksum: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
+        {{- $envSecret := include "services.envSecretData" (dict "Values" $.Values "service" $service) }}
+        {{- if ne $envSecret "{}" }}
+        # And when a value in the service's env Secret changes.
+        envSecret-checksum: {{ $envSecret | sha256sum }}
+        {{- end }}
     spec:
       {{- if $service.podSecurityContext }}
       securityContext:
@@ -80,14 +85,7 @@ spec:
         {{- end }}
         env:
         {{- include "services.env" (dict "Values" $.Values "Release" $.Release "service" $service) | nindent 8 }}
-        {{- range $key, $val := $service.env }}
-        - name: {{ $key }}
-        {{- if or (kindIs "string" $val) (kindIs "int" $val) (kindIs "float64" $val) (kindIs "bool" $val) (kindIs "invalid" $val) }}
-          value: {{ $val | quote }}
-        {{- else }}
-          {{ $val | toYaml | indent 12 | trim }}
-        {{- end }}
-        {{- end }}
+        {{- include "services.userEnv" (dict "Values" $.Values "Release" $.Release "serviceName" $serviceName "service" $service) | nindent 8 }}
         resources:
           {{- if $service.resources }}
           {{ merge $service.resources $.Values.serviceDefaults.resources | toYaml | nindent 10 }}
@@ -205,14 +203,7 @@ spec:
           {{- end }}
         env:
         {{- include "services.env" (dict "Values" $.Values "Release" $.Release "service" $service) | nindent 8 }}
-        {{- range $key, $val := $service.env }}
-        - name: {{ $key }}
-        {{- if or (kindIs "string" $val) (kindIs "int" $val) (kindIs "float64" $val) (kindIs "bool" $val) (kindIs "invalid" $val) }}
-          value: {{ $val | quote }}
-        {{- else }}
-          {{ $val | toYaml | indent 12 | trim }}
-        {{- end }}
-        {{- end }}
+        {{- include "services.userEnv" (dict "Values" $.Values "Release" $.Release "serviceName" $serviceName "service" $service) | nindent 8 }}
       serviceAccountName: {{ include "frontend.serviceAccountName" $ }}
       automountServiceAccountToken: {{ $.Values.serviceAccount.automountServiceAccountToken }}
       volumes:
@@ -292,6 +283,32 @@ spec:
       {{- end }}
   {{- end }}
   {{- end }}
+{{- end }}
+{{- end }}
+
+{{- with $service.podDisruptionBudget }}
+{{- if .enabled }}
+---
+# Limits voluntary evictions (node drains, cluster autoscaler scale-down). With one replica and
+# minAvailable 1, no eviction is allowed: the pod's node cannot be drained until the PDB is removed.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $.Release.Name }}-{{ $serviceName }}
+  labels:
+    {{- include "frontend.release_labels" $ | nindent 4 }}
+spec:
+  {{- if hasKey . "maxUnavailable" }}
+  maxUnavailable: {{ .maxUnavailable }}
+  {{- else if hasKey . "minAvailable" }}
+  minAvailable: {{ .minAvailable }}
+  {{- else }}
+  minAvailable: 1
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "frontend.release_selector_labels" $ | nindent 6 }}
+      deployment: frontend-{{ $serviceName }}
 {{- end }}
 {{- end }}
 ---
