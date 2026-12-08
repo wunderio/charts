@@ -32,6 +32,9 @@ spec:
         deployment: placeholder-upscaler
       {{- with (index .Values "silta-downscaler").api }}
       {{- if and .enabled .token }}
+      {{- if not (kindIs "string" .token) }}
+      {{- fail "silta-downscaler.api.token must be a string: YAML read it as a number, which would change it (1e10 becomes 1e+10). Quote it in values, or pass it with --set-string" }}
+      {{- end }}
       annotations:
         apiToken-checksum: {{ .token | sha256sum }}
       {{- end }}

@@ -477,7 +477,9 @@ silta-downscaler:
     - 10.0.0.0/8
   # Release API (/api/v1/releases/...) for tools such as static-sites: wake and suspend releases
   # on demand. Callers send "Authorization: Bearer <token>". Set the token here (the chart keeps
-  # it in a Secret), or name an existing Secret in tokenSecret instead.
+  # it in a Secret), or name an existing Secret in tokenSecret instead. If both are set, token
+  # wins and tokenSecret is ignored. Quote the token, or pass it with --set-string: the chart
+  # refuses a token that YAML reads as a number.
   api:
     enabled: false
     token: ""
