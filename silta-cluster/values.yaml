@@ -469,7 +469,7 @@ silta-downscaler:
       memory: 50Mi
   proxy:
     image: wunderio/silta-downscaler
-    imageTag: v1-proxy
+    imageTag: v2-proxy
   # Proxies in front of the placeholder page (ingress controller, upscaler proxy). The visitor's
   # address for nginx.noauthips is the rightmost X-Forwarded-For entry outside these ranges.
   # Add CDN ranges here to let nginx.noauthips work for sites behind a CDN.
