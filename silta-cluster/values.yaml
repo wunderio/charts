@@ -483,6 +483,12 @@ silta-downscaler:
     tokenSecret:
       name: ""
       key: token
+    # API callers' addresses and CIDRs, others get 403 (empty: any caller)
+    allowedIPs: []
+    # Behind Fastly: Secret with the X-Proxy-Auth value our Fastly service sends; the caller is then its Fastly-Client-IP
+    proxyAuthSecret:
+      name: ""
+      key: proxy-auth
 
 # https://github.com/wunderio/charts/blob/master/silta-proxy
 silta-proxy:

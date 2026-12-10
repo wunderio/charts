@@ -68,6 +68,17 @@ spec:
               secretKeyRef:
                 name: {{ required "silta-downscaler.api.tokenSecret.name is required when the API is enabled" .tokenSecret.name }}
                 key: {{ .tokenSecret.key | default "token" }}
+          {{- with .allowedIPs }}
+          - name: API_ALLOWED_IPS
+            value: {{ join "," . | quote }}
+          {{- end }}
+          {{- if (.proxyAuthSecret).name }}
+          - name: PROXY_AUTH
+            valueFrom:
+              secretKeyRef:
+                name: {{ .proxyAuthSecret.name }}
+                key: {{ .proxyAuthSecret.key | default "proxy-auth" }}
+          {{- end }}
           {{- end }}
           {{- end }}
 
