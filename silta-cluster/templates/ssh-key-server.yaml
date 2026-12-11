@@ -34,12 +34,30 @@ spec:
           - containerPort: 80
         imagePullPolicy: Always
         env:
+          {{- if .Values.sshKeyServer.existingSecret }}
+          - name: GITAUTH_API_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.sshKeyServer.existingSecret | quote }}
+                key: gitauthApiToken
+          - name: KEYS_SERVER_API_USERNAME
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.sshKeyServer.existingSecret | quote }}
+                key: apiUsername
+          - name: KEYS_SERVER_API_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.sshKeyServer.existingSecret | quote }}
+                key: apiPassword
+          {{- else }}
           - name: GITAUTH_API_TOKEN
             value: {{ required "A valid .Values.sshKeyServer.gitauthApiToken entry required!" .Values.sshKeyServer.gitauthApiToken | quote }}
           - name: KEYS_SERVER_API_USERNAME
             value: {{ required "A valid .Values.sshKeyServer.computeZone entry required!" .Values.sshKeyServer.apiUsername | quote }}
           - name: KEYS_SERVER_API_PASSWORD
             value: {{ required "A valid .Values.sshKeyServer.clusterName entry required!" .Values.sshKeyServer.apiPassword | quote }}
+          {{- end }}
         resources:
           {{- .Values.sshKeyServer.resources | toYaml | nindent 10 }}
 {{- end }}

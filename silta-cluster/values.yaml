@@ -333,6 +333,9 @@ csi-rclone:
   useGkeAuth: false
   # Do not allow csi-rclone subchart to install default secret because we want to generate it ourselves.
   defaultParams: false
+  # Set to false to create the Secret "rclone-secret" yourself in the release namespace (one key per
+  # rclone parameter, as in "params" below) instead of having it rendered from "params".
+  createSecret: true
   storageClass:
     name: "silta-shared"
     pathPattern: "${.PVC.namespace}/${.PVC.annotations.storage.silta/storage-path}"
@@ -372,6 +375,10 @@ gitAuth:
     url: ''
     username: ''
     password: ''
+    # Name of an existing Secret (keys "username" and "password") to read the key server
+    # credentials from, instead of the two values above. When it is empty, username and password
+    # are empty and sshKeyServer.existingSecret is set, the credentials come from that Secret.
+    existingSecret: ''
   authorizedKeys: []
   scope: ''
   outsideCollaborators: true
@@ -400,6 +407,9 @@ sshKeyServer:
   gitauthApiToken: ''
   apiUsername: ''
   apiPassword: ''
+  # Name of an existing Secret (keys "gitauthApiToken", "apiUsername" and "apiPassword") to read
+  # the three values above from, so that they do not have to be in the release values.
+  existingSecret: ''
   replicas: 1
   resources: {}
 
