@@ -76,9 +76,33 @@ spec:
           - name: GITAUTH_URL
             value: {{ .Values.gitAuth.keyserver.url | default (printf "https://keys.%s/api/1/git-ssh-keys" .Values.clusterDomain) | quote }}
           - name: GITAUTH_USERNAME
+            {{- if .Values.gitAuth.keyserver.existingSecret }}
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.gitAuth.keyserver.existingSecret | quote }}
+                key: username
+            {{- else if and .Values.sshKeyServer.existingSecret (not .Values.gitAuth.keyserver.username) }}
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.sshKeyServer.existingSecret | quote }}
+                key: apiUsername
+            {{- else }}
             value: {{ .Values.gitAuth.keyserver.username | default .Values.sshKeyServer.apiUsername | quote }}
+            {{- end }}
           - name: GITAUTH_PASSWORD
+            {{- if .Values.gitAuth.keyserver.existingSecret }}
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.gitAuth.keyserver.existingSecret | quote }}
+                key: password
+            {{- else if and .Values.sshKeyServer.existingSecret (not .Values.gitAuth.keyserver.password) }}
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.sshKeyServer.existingSecret | quote }}
+                key: apiPassword
+            {{- else }}
             value: {{ .Values.gitAuth.keyserver.password | default .Values.sshKeyServer.apiPassword | quote }}
+            {{- end }}
           - name: GITAUTH_SCOPE
             value: {{ .Values.gitAuth.scope | quote }}
           - name: OUTSIDE_COLLABORATORS
