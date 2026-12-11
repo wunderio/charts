@@ -50,6 +50,15 @@ subjects:
     name: {{ .Release.Name }}-hub-agent
     namespace: {{ .Release.Namespace }}
 ---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Release.Name }}-hub-agent-env
+  namespace: {{ .Release.Namespace }}
+type: Opaque
+data:
+  {{- include "silta-cluster.hub.envSecretData" . | nindent 2 }}
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -66,6 +75,8 @@ spec:
     metadata:
       labels:
         app: {{ .Release.Name }}-hub-agent
+      annotations:
+        envSecret-checksum: {{ include "silta-cluster.hub.envSecretData" . | sha256sum }}
     spec:
       serviceAccountName: {{ .Release.Name }}-hub-agent
       containers:
@@ -78,7 +89,10 @@ spec:
             - name: CLUSTER_ID
               value: {{ .Values.hub.clusterId }}
             - name: SILTA_HUB_KEY
-              value: {{ .Values.hub.accessKey }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-hub-agent-env
+                  key: SILTA_HUB_KEY
             - name: HUB_SYNC_CRON
               value: {{ .Values.hub.syncSchedule }}
             - name: TELEMETRY
