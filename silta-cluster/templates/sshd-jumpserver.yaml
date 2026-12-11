@@ -33,6 +33,16 @@ spec:
   selector:
     name: {{ .Release.Name }}-jumpserver
 
+{{- if .Values.gitAuth.keyserver.enabled }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Release.Name }}-jumpserver-env
+type: Opaque
+data:
+  {{- include "silta-cluster.gitAuth.envSecretData" . | nindent 2 }}
+{{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -49,6 +59,9 @@ spec:
         name: {{ .Release.Name }}-jumpserver
       annotations:
         configMap-checksum: {{ include (print $.Template.BasePath "/sshd-jumpserver-cm.yaml") . | sha256sum }}
+        {{- if .Values.gitAuth.keyserver.enabled }}
+        envSecret-checksum: {{ include "silta-cluster.gitAuth.envSecretData" . | sha256sum }}
+        {{- end }}
     spec:
       enableServiceLinks: false
       containers:
@@ -78,7 +91,10 @@ spec:
           - name: GITAUTH_USERNAME
             value: {{ .Values.gitAuth.keyserver.username | default .Values.sshKeyServer.apiUsername | quote }}
           - name: GITAUTH_PASSWORD
-            value: {{ .Values.gitAuth.keyserver.password | default .Values.sshKeyServer.apiPassword | quote }}
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Release.Name }}-jumpserver-env
+                key: GITAUTH_PASSWORD
           - name: GITAUTH_SCOPE
             value: {{ .Values.gitAuth.scope | quote }}
           - name: OUTSIDE_COLLABORATORS

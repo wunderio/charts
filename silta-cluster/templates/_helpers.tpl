@@ -39,3 +39,21 @@ batch/v1
 batch/v1beta1
 {{- end }}
 {{- end }}
+
+{{- /* Credentials kept out of pod specs. Each renders the data of a component's <release>-<component>-env Secret. */}}
+{{- define "silta-cluster.deploymentRemover.envSecretData" -}}
+WEBHOOKS_SECRET: {{ required "A valid .Values.deploymentRemover.webhooksSecret entry required!" .Values.deploymentRemover.webhooksSecret | toString | b64enc | quote }}
+{{- end }}
+
+{{- define "silta-cluster.hub.envSecretData" -}}
+SILTA_HUB_KEY: {{ .Values.hub.accessKey | default "" | toString | b64enc | quote }}
+{{- end }}
+
+{{- define "silta-cluster.sshKeyServer.envSecretData" -}}
+GITAUTH_API_TOKEN: {{ required "A valid .Values.sshKeyServer.gitauthApiToken entry required!" .Values.sshKeyServer.gitauthApiToken | toString | b64enc | quote }}
+KEYS_SERVER_API_PASSWORD: {{ required "A valid .Values.sshKeyServer.apiPassword entry required!" .Values.sshKeyServer.apiPassword | toString | b64enc | quote }}
+{{- end }}
+
+{{- define "silta-cluster.gitAuth.envSecretData" -}}
+GITAUTH_PASSWORD: {{ .Values.gitAuth.keyserver.password | default .Values.sshKeyServer.apiPassword | default "" | toString | b64enc | quote }}
+{{- end }}
