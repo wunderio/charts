@@ -335,6 +335,7 @@ csi-rclone:
   defaultParams: false
   # Set to false to create the Secret "rclone-secret" yourself in the release namespace (one key per
   # rclone parameter, as in "params" below) instead of having it rendered from "params".
+  # Keep "defaultParams" false with it: the csi-rclone chart would render its own "rclone-secret" otherwise.
   createSecret: true
   storageClass:
     name: "silta-shared"
