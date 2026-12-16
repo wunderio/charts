@@ -475,6 +475,7 @@
       "additionalProperties": false,
       "properties": {
         "enabled": { "type": "boolean" },
+        "sshGateway": { "type": "boolean" },
         "image": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "repository": { "type": "string" }, "tag": { "type": "string" } }, "required": ["repository", "tag"] }] },
         "gitAuth": {
           "type": "object",

@@ -5,6 +5,13 @@ silta-release:
     enabled: true
     # value examples: 10y, 4w, 1h Defaults to values used in silta-downscaler chart.
     releaseMinAge: ''
+    # Downscaled page template, available placeholders: {{ launch }}, {{ environmentName }}, {{ hostname }}, {{ styles }}
+    placeholder:
+      template: ""
+    # Downscaled page credentials, defaults to nginx.basicauth.credentials
+    basicAuth:
+      username: ""
+      password: ""
 
 # Main domain of the cluster.
 # Subdomains of this domain will be created automatically for each environment.
@@ -352,6 +359,10 @@ mounts: {}
 # Note: Shell only works when the base image wunderio/silta-node is used!
 shell:
   enabled: false
+  # SSH and rsync commands in the deployment notes. true: the SSH gateway form
+  # (<env>-shell-<service>.<namespace>@ssh.<clusterDomain>), for clusters whose silta-cluster runs the SSH bridge
+  # (gitAuth.mode: bridge). false: the jump-host form (-J www-admin@ssh.<clusterDomain>), for clusters without it.
+  sshGateway: false
   gitAuth:
     apiToken: ''
     # Project's git repository URL

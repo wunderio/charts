@@ -47,7 +47,7 @@ Mailpit available at:
 {{ if $.Values.shell.enabled }}
 SSH connection (limited access through VPN):
   {{ range $index, $service := .Values.services }}
-  ssh www-admin@{{ template "frontend.environment.hostname" $ }}-shell-{{ $index }}.{{ $.Release.Namespace }} -J {{ include "frontend.jumphost" $ }}
+  ssh {{ include "frontend.sshHost" (dict "root" $ "service" $index) }}{{ include "frontend.sshJump" $ }}
   {{- end }}
 
   {{ range $index, $service := .Values.services -}}
@@ -59,9 +59,9 @@ File mounts ('{{ $index }}' service):
   Download:
   {{- /*  Ensure that the mount path is suffixed with a slash to download contents of the mount not the folder itself. */}}
   {{- $mountPath := ternary $folder (printf "%s/" $folder) (hasSuffix "/" $folder) }}
-    rsync -azv -e 'ssh -A -J {{ include "frontend.jumphost" $ }}' www-admin@{{ template "frontend.environment.hostname" $ }}-shell-{{ $index }}.{{ $.Release.Namespace }}:{{ $mountPath }} {{ $.Release.Namespace }}-mounts/{{ $indexMount }}
+    rsync -azv {{ include "frontend.rsyncShell" $ }}{{ include "frontend.sshHost" (dict "root" $ "service" $index) }}:{{ $mountPath }} {{ $.Release.Namespace }}-mounts/{{ $indexMount }}
   Upload:
-    rsync -azv -e 'ssh -A -J {{ include "frontend.jumphost" $ }}' {{ $.Release.Namespace }}-mounts/{{ $indexMount }}/ www-admin@{{ template "frontend.environment.hostname" $ }}-shell-{{ $index }}.{{ $.Release.Namespace }}:{{ (index $.Values.mounts $indexMount).mountPath }}
+    rsync -azv {{ include "frontend.rsyncShell" $ }}{{ $.Release.Namespace }}-mounts/{{ $indexMount }}/ {{ include "frontend.sshHost" (dict "root" $ "service" $index) }}:{{ (index $.Values.mounts $indexMount).mountPath }}
   {{ end -}}
   {{ end -}}
   {{ end -}}

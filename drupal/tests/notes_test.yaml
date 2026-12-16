@@ -1,0 +1,39 @@
+suite: NOTES
+templates:
+  - NOTES.txt
+tests:
+
+  # Clusters whose silta-cluster runs the SSH bridge take SSH at their gateway, with the shell pod in the user name.
+  - it: gives SSH and rsync commands in the SSH gateway form with shell.sshGateway
+    release:
+      name: main
+      namespace: client-fi-test
+    set:
+      clusterDomain: dev.example.com
+      shell.enabled: true
+      shell.sshGateway: true
+    asserts:
+      - matchRegexRaw:
+          pattern: "\n  ssh main-shell\\.client-fi-test@ssh\\.dev\\.example\\.com\n"
+      - matchRegexRaw:
+          pattern: "ssh main-shell\\.client-fi-test@ssh\\.dev\\.example\\.com \"drush sql-dump\""
+      - matchRegexRaw:
+          pattern: "rsync -chavzP main-shell\\.client-fi-test@ssh\\.dev\\.example\\.com:/app/remote-filename \\./"
+      - notMatchRegexRaw:
+          pattern: " -J |www-admin@"
+
+  # The jump-host form stays the default: clusters without the SSH bridge take only that one.
+  - it: gives SSH and rsync commands in the jump-host form by default
+    release:
+      name: main
+      namespace: client-fi-test
+    set:
+      clusterDomain: dev.example.com
+      shell.enabled: true
+    asserts:
+      - matchRegexRaw:
+          pattern: "\n  ssh www-admin@main-shell\\.client-fi-test -J www-admin@ssh\\.dev\\.example\\.com\n"
+      - matchRegexRaw:
+          pattern: "rsync -chavzP -e 'ssh -A -J www-admin@ssh\\.dev\\.example\\.com' www-admin@main-shell\\.client-fi-test:/app/remote-filename \\./"
+      - notMatchRegexRaw:
+          pattern: "@ssh\\.dev\\.example\\.com:"

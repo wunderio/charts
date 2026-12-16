@@ -31,6 +31,10 @@ spec:
         # Recreate pods when the configMap or secret changes.
         configMap-checksum: {{ include (print $.Template.BasePath "/drupal-configmap.yaml") . | sha256sum }}
         secrets-checksum: {{ include (print $.Template.BasePath "/drupal-secret.yaml") . | sha256sum }}
+        {{- $phpEnv := include "drupal.php-env.secretData" . }}
+        {{- if ne $phpEnv "{}" }}
+        php-env-checksum: {{ $phpEnv | sha256sum }}
+        {{- end }}
     spec:
       enableServiceLinks: false
       containers:

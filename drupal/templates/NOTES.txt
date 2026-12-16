@@ -53,34 +53,34 @@ Basic access authentication credentials:
 
 SSH connection (limited access through VPN):
 
-  ssh {{ include "drupal.shellHost" . }} -J {{ include "drupal.jumphost" . }}
+  {{ include "drupal.sshCommand" . }}
 
 Downloading data from server
 
   Downloading database:
-  ssh {{ include "drupal.shellHost" . }} -J {{ include "drupal.jumphost" . }} "drush sql-dump" > {{ .Release.Namespace }}-{{ .Release.Name }}.sql
+  {{ include "drupal.sshCommand" . }} "drush sql-dump" > {{ .Release.Namespace }}-{{ .Release.Name }}.sql
 
   {{ range $index, $mount := .Values.mounts -}}
   {{ if eq $mount.enabled true -}}
   {{/*  Ensure that the mount path is suffixed with a slash to download contents of the mount not the folder itself. */}}
   {{- $mountPath := ternary $mount.mountPath (printf "%s/" $mount.mountPath) (hasSuffix "/" $mount.mountPath) -}}
   Downloading files from {{ $index }}:
-  rsync -azv -e 'ssh -A -J {{ include "drupal.jumphost" $ }}' {{ include "drupal.shellHost" $ }}:{{ $mountPath }} {{ $.Release.Namespace }}-mounts/{{ $index }}
+  rsync -azv {{ include "drupal.rsyncShell" $ }}{{ include "drupal.rsyncHost" $ }}:{{ $mountPath }} {{ $.Release.Namespace }}-mounts/{{ $index }}
   {{ end }}
   {{ end -}}
 
   Downloading any file or folder:
-  rsync -chavzP -e "ssh -A -J {{ include "drupal.jumphost" . }}" {{ include "drupal.shellHost" . }}:/app/remote-filename ./
+  rsync -chavzP {{ include "drupal.rsyncShell" . }}{{ include "drupal.rsyncHost" . }}:/app/remote-filename ./
 
 Importing data into server (use this with caution!)
 
   Importing database:
-  ssh {{ include "drupal.shellHost" . }} -J {{ include "drupal.jumphost" . }} "drush sql-cli" < {{ .Release.Namespace }}-{{ .Release.Name }}.sql
+  {{ include "drupal.sshCommand" . }} "drush sql-cli" < {{ .Release.Namespace }}-{{ .Release.Name }}.sql
 
   {{ range $index, $mount := .Values.mounts -}}
   {{ if eq $mount.enabled true -}}
   Uploading files to {{ $index }}:
-  rsync -azv --temp-dir=/tmp/ -e 'ssh -A -J {{ include "drupal.jumphost" $ }}' {{ $.Release.Namespace }}-mounts/{{ $index }}/ {{ include "drupal.shellHost" $ }}:{{ $mount.mountPath }}
+  rsync -azv --temp-dir=/tmp/ {{ include "drupal.rsyncShell" $ }}{{ $.Release.Namespace }}-mounts/{{ $index }}/ {{ include "drupal.rsyncHost" $ }}:{{ $mount.mountPath }}
   {{ end }}
   {{ end -}}
   {{- end -}}

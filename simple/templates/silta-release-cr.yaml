@@ -1,0 +1,1 @@
+{{- include "silta-release.release-cr" (dict "root" . "nginx" .Values.nginx "labels" (include "simple.release_labels" .)) }}

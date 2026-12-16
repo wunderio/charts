@@ -6,10 +6,13 @@ templates:
   - shell-configmap.yaml
   - shell-secret.yaml
   - shell-deployment.yaml
+  - pre-release.yaml
+  - post-release.yaml
 capabilities:
   apiVersions:
     - pxc.percona.com/v1
 tests:
+
   - it: uses fallback drush options uri value when not provided
     template: shell-deployment.yaml
     set:
@@ -21,6 +24,7 @@ tests:
           content:
             name: DRUSH_OPTIONS_URI
             value: http://testing.example.silta.wdr.io
+
   - it: uses provided drush options uri value when it is provided in php.env
     template: shell-deployment.yaml
     set:
@@ -31,4 +35,87 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: DRUSH_OPTIONS_URI
-            value: http://some-custom.example.com
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: DRUSH_OPTIONS_URI
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DRUSH_OPTIONS_URI
+            value: http://RELEASE-NAME.NAMESPACE.silta.wdr.io
+
+  - it: keeps $(VAR) references plain in the container
+    template: drupal-deployment.yaml
+    set:
+      php.env:
+        URL: "http://$(RELEASE_NAME).svc"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: URL
+            value: http://$(RELEASE_NAME).svc
+      - notExists:
+          path: spec.template.metadata.annotations.php-env-checksum
+
+  - it: restarts the drupal and shell pods when a value changes
+    templates:
+      - drupal-deployment.yaml
+      - shell-deployment.yaml
+    set:
+      php.env:
+        TOKEN: s3cret
+    asserts:
+      - exists:
+          path: spec.template.metadata.annotations.php-env-checksum
+
+  - it: refs the regular Secret from the shell and post-release
+    templates:
+      - shell-deployment.yaml
+      - post-release.yaml
+    set:
+      php.env:
+        TOKEN: s3cret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: TOKEN
+
+  - it: refs the hook Secret from the pre-release Job
+    template: pre-release.yaml
+    set:
+      php.env:
+        TOKEN: s3cret
+      php.preupgrade.command: drush deploy
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env-pre-release
+                key: TOKEN
+
+  - it: refs the regular Secret from the pre-release Job under ArgoCD
+    template: pre-release.yaml
+    set:
+      argocd.enabled: true
+      php.env:
+        TOKEN: s3cret
+      php.preupgrade.command: drush deploy
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: TOKEN

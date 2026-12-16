@@ -1,0 +1,59 @@
+suite: NOTES
+templates:
+  - NOTES.txt
+tests:
+
+  # Clusters whose silta-cluster runs the SSH bridge take SSH at their gateway, with the shell pod in the user name.
+  - it: gives SSH and rsync commands in the SSH gateway form with shell.sshGateway
+    release:
+      name: main
+      namespace: client-fi-test
+    set:
+      clusterDomain: dev.example.com
+      shell.enabled: true
+      shell.sshGateway: true
+      mounts:
+        uploads:
+          enabled: true
+          storage: 1Gi
+          mountPath: /app/uploads
+      services:
+        node:
+          mounts:
+            - uploads
+    asserts:
+      - matchRegexRaw:
+          pattern: "\n  ssh main-shell-node\\.client-fi-test@ssh\\.dev\\.example\\.com\n"
+      - matchRegexRaw:
+          pattern: "rsync -azv main-shell-node\\.client-fi-test@ssh\\.dev\\.example\\.com:/app/uploads/ client-fi-test-mounts/uploads"
+      - matchRegexRaw:
+          pattern: "rsync -azv client-fi-test-mounts/uploads/ main-shell-node\\.client-fi-test@ssh\\.dev\\.example\\.com:/app/uploads"
+      - notMatchRegexRaw:
+          pattern: " -J |www-admin@"
+
+  # The jump-host form stays the default: clusters without the SSH bridge take only that one.
+  - it: gives SSH and rsync commands in the jump-host form by default
+    release:
+      name: main
+      namespace: client-fi-test
+    set:
+      clusterDomain: dev.example.com
+      shell.enabled: true
+      mounts:
+        uploads:
+          enabled: true
+          storage: 1Gi
+          mountPath: /app/uploads
+      services:
+        node:
+          mounts:
+            - uploads
+    asserts:
+      - matchRegexRaw:
+          pattern: "\n  ssh www-admin@main-shell-node\\.client-fi-test -J www-admin@ssh\\.dev\\.example\\.com\n"
+      - matchRegexRaw:
+          pattern: "rsync -azv -e 'ssh -A -J www-admin@ssh\\.dev\\.example\\.com' www-admin@main-shell-node\\.client-fi-test:/app/uploads/ client-fi-test-mounts/uploads"
+      - matchRegexRaw:
+          pattern: "rsync -azv -e 'ssh -A -J www-admin@ssh\\.dev\\.example\\.com' client-fi-test-mounts/uploads/ www-admin@main-shell-node\\.client-fi-test:/app/uploads"
+      - notMatchRegexRaw:
+          pattern: "@ssh\\.dev\\.example\\.com:"

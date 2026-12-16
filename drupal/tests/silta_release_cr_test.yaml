@@ -1,0 +1,121 @@
+suite: Silta Release resource for the downscaler placeholder
+templates:
+  - silta-release-cr.yaml
+release:
+  name: dev
+tests:
+  - it: renders nothing when the cluster has no Silta Release CRD
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders nothing when the downscaler is disabled
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    set:
+      silta-release.downscaler.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: carries the basic auth username and password hash, never the password
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    asserts:
+      - isKind:
+          of: Release
+      - equal:
+          path: metadata.name
+          value: dev
+      - equal:
+          path: spec.downscaler.basicAuth
+          value:
+            username: silta
+            passwordSha256: 1f00372c2bde7d78ebeafb5810a83eee175eae2f49244bff42c109fb55e93353  # betterleaks:allow
+      - notMatchRegexRaw:
+          pattern: "demo"
+
+  - it: carries basicAuth also when basic auth is off
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    set:
+      nginx.basicauth.enabled: false
+    asserts:
+      - equal:
+          path: spec.downscaler.basicAuth
+          value:
+            username: silta
+            passwordSha256: 1f00372c2bde7d78ebeafb5810a83eee175eae2f49244bff42c109fb55e93353  # betterleaks:allow
+
+  - it: omits basicAuth when the basic auth user file comes from an existing Secret
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    set:
+      nginx.basicauth.existingSecret: my-basicauth
+    asserts:
+      - notExists:
+          path: spec.downscaler.basicAuth
+
+  - it: omits basicAuth when no password is set
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    set:
+      nginx.basicauth.credentials.password: ""
+    asserts:
+      - notExists:
+          path: spec.downscaler.basicAuth
+
+  - it: lists nginx.noauthips
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    set:
+      nginx.noauthips:
+        office: 203.0.113.7
+    asserts:
+      - contains:
+          path: spec.downscaler.noAuthIPs
+          content: 203.0.113.7
+
+  - it: keeps the project's placeholder template literal
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    set:
+      silta-release.downscaler.placeholder.template: "<h1>{{ environmentName }}</h1>\n{{ launch }}"
+    asserts:
+      - equal:
+          path: spec.downscaler.placeholderTemplate
+          value: "<h1>{{ environmentName }}</h1>\n{{ launch }}"
+
+  - it: prefers silta-release.downscaler.basicAuth
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    set:
+      silta-release.downscaler.basicAuth:
+        username: guest
+        password: landing  # betterleaks:allow
+    asserts:
+      - equal:
+          path: spec.downscaler.basicAuth
+          value:
+            username: guest
+            passwordSha256: c6ec06cfb1eaff54684f1f989115a61a19a001136bd96854a39dd5ce9fc459cf  # betterleaks:allow
+
+  - it: uses silta-release.downscaler.basicAuth also with an existing Secret
+    capabilities:
+      apiVersions:
+        - silta.wdr.io/v1
+    set:
+      nginx.basicauth.existingSecret: my-basicauth
+      silta-release.downscaler.basicAuth.password: landing  # betterleaks:allow
+    asserts:
+      - equal:
+          path: spec.downscaler.basicAuth.passwordSha256
+          value: c6ec06cfb1eaff54684f1f989115a61a19a001136bd96854a39dd5ce9fc459cf  # betterleaks:allow

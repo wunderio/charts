@@ -594,6 +594,7 @@
       "additionalProperties": false,
       "properties": {
         "enabled": { "type": "boolean" },
+        "sshGateway": { "type": "boolean" },
         "gitAuth": {
           "type": "object",
           "additionalProperties": false,
