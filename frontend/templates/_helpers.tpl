@@ -347,11 +347,16 @@ Name of the Secret holding the nginx basic auth user file (key ".htaccess").
 {{- if or (kindIs "string" .) (kindIs "int" .) (kindIs "int64" .) (kindIs "float64" .) (kindIs "bool" .) (kindIs "invalid" .) }}true{{ end -}}
 {{- end }}
 
-{{- /* The service's env entries that go into its Secret, as YAML (name: value). Args: dict Values, service. */}}
+{{- /* The service's env entries that go into its Secret, as YAML (name: value). Args: dict Values, Release, service. */}}
 {{- define "services.envSecretData" -}}
 {{- $data := dict -}}
+{{- /* Names the chart sets itself in services.env (PORT, RELEASE_NAME, <service>_HOST, ...). An env entry with one of these names stays a plain value, as before 1.40.0: a secretKeyRef next to the chart's own value gives the container a duplicate name with both value and valueFrom, which Kubernetes can't patch. */}}
+{{- $chartOwned := dict -}}
+{{- range regexFindAll "(?m)^\\s*- name: ['\"]?[^'\"\\s]+" (include "services.env" .) -1 -}}
+{{- $_ := set $chartOwned (regexReplaceAll "^\\s*- name: ['\"]?" . "") true -}}
+{{- end -}}
 {{- range $key, $val := (.service | default dict).env -}}
-{{- if include "services.envIsPlain" $val -}}
+{{- if and (include "services.envIsPlain" $val) (not (hasKey $chartOwned (toString $key))) -}}
 {{- $str := ternary "" (toString $val) (kindIs "invalid" $val) -}}
 {{- if not (contains "$(" $str) -}}
 {{- if not (regexMatch "^[-._a-zA-Z0-9]+$" (toString $key)) -}}
