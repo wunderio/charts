@@ -21,6 +21,10 @@ rules:
   - apiGroups: [""]
     resources: ["secrets","secret"]
     verbs: ["get", "list"]
+  # Stale mount recovery (csi-rclone v3.2.0+) deletes pods whose rclone mounts died with the previous plugin
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "delete"]
   - apiGroups: [""]
     resources: ["nodes"]
     verbs: ["get", "list", "watch", "update"]
