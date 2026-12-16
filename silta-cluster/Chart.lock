@@ -27,7 +27,7 @@ dependencies:
   repository: file://../forked/minio/minio-6.0.5
   version: 6.0.5
 - name: csi-rclone
-  repository: file://../csi-rclone
+  repository: https://storage.googleapis.com/charts.wdr.io
   version: 1.3.0
 - name: cert-manager
   repository: https://charts.jetstack.io/
@@ -44,5 +44,5 @@ dependencies:
 - name: docker-registry
   repository: https://twuni.github.io/docker-registry.helm
   version: 2.1.0
-digest: sha256:c1d88a8a3ef2e63f121f21676a9fc68c5bab358141dc8e4b0d0978ae62013b78
+digest: sha256:c523b3fd76a7fe722bcf509966f84ba922df6e0ae2c19014e26db0305ee14e95
 generated: "2026-12-16T12:40:54.399700646+02:00"
