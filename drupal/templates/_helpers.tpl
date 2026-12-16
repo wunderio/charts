@@ -912,12 +912,17 @@ rm -f "{{ include "drupal.installing-file" . }}" || true
     {{ include "drupal.wait-for-elasticsearch-command" . }}
   {{ end }}
 
+  {{- /*
+  Start each block on a new line. The helpers above trim their own whitespace,
+  so without it the next block lands on the same line as the previous one
+  ("doneecho ..." or "ls -lh /backups/*drush ...").
+  */}}
   {{- if .Values.php.preupgrade.backup }}
-    {{- include "drupal.backup-command" . }}
+  {{ include "drupal.backup-command" . }}
   {{- end }}
 
   {{- if .Values.php.preupgrade.command }}
-    {{- .Values.php.preupgrade.command }}
+  {{ .Values.php.preupgrade.command }}
   {{- end }}
 {{- end }}
 

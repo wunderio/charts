@@ -57,3 +57,9 @@ KEYS_SERVER_API_PASSWORD: {{ required "A valid .Values.sshKeyServer.apiPassword 
 {{- define "silta-cluster.gitAuth.envSecretData" -}}
 GITAUTH_PASSWORD: {{ .Values.gitAuth.keyserver.password | default .Values.sshKeyServer.apiPassword | default "" | toString | b64enc | quote }}
 {{- end }}
+
+{{- /* "true" when the jumpserver's GITAUTH_PASSWORD comes from its own Secret, not from gitAuth.keyserver.existingSecret or sshKeyServer.existingSecret. */}}
+{{- define "silta-cluster.gitAuth.envSecretEnabled" -}}
+{{- $k := .Values.gitAuth.keyserver -}}
+{{- if and $k.enabled (not $k.existingSecret) (or $k.password (not .Values.sshKeyServer.existingSecret)) }}true{{ end -}}
+{{- end }}

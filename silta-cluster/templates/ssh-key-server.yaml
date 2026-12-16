@@ -11,6 +11,7 @@ spec:
     - port: 80
   selector:
     name: {{ .Release.Name }}-ssh-key-server
+{{- if not .Values.sshKeyServer.existingSecret }}
 ---
 apiVersion: v1
 kind: Secret
@@ -19,6 +20,7 @@ metadata:
 type: Opaque
 data:
   {{- include "silta-cluster.sshKeyServer.envSecretData" . | nindent 2 }}
+{{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -33,8 +35,10 @@ spec:
     metadata:
       labels:
         name: {{ .Release.Name }}-ssh-key-server
+      {{- if not .Values.sshKeyServer.existingSecret }}
       annotations:
         envSecret-checksum: {{ include "silta-cluster.sshKeyServer.envSecretData" . | sha256sum }}
+      {{- end }}
     spec:
       enableServiceLinks: false
       containers:
@@ -44,6 +48,23 @@ spec:
           - containerPort: 80
         imagePullPolicy: Always
         env:
+          {{- if .Values.sshKeyServer.existingSecret }}
+          - name: GITAUTH_API_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.sshKeyServer.existingSecret | quote }}
+                key: gitauthApiToken
+          - name: KEYS_SERVER_API_USERNAME
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.sshKeyServer.existingSecret | quote }}
+                key: apiUsername
+          - name: KEYS_SERVER_API_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.sshKeyServer.existingSecret | quote }}
+                key: apiPassword
+          {{- else }}
           - name: GITAUTH_API_TOKEN
             valueFrom:
               secretKeyRef:
@@ -56,6 +77,7 @@ spec:
               secretKeyRef:
                 name: {{ .Release.Name }}-ssh-key-server-env
                 key: KEYS_SERVER_API_PASSWORD
+          {{- end }}
         resources:
           {{- .Values.sshKeyServer.resources | toYaml | nindent 10 }}
 {{- end }}
