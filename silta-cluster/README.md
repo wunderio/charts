@@ -142,7 +142,7 @@ kubectl label namespace silta-cluster name=silta-cluster
 - Kubernetes 1.23 requires at least 0.2.32
 - Kubernetes 1.22 requires at least 0.2.30
 - Kubernetes 1.20 requires at least 0.2.18
-- Should work with kubernetes 1.13+
+- Requires kubernetes 1.20+
 
 ## Upgrading
 

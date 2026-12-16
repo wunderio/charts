@@ -1,24 +1,22 @@
 suite: Controller
 templates:
-  - 1.19-csi-controller-rbac.yaml
-  - 1.19-csi-controller-rclone.yaml
+  - csi-controller-rbac.yaml
+  - csi-controller-rclone.yaml
 tests:
-  - it: is a stateful set (1.19)
-    template: 1.19-csi-controller-rclone.yaml
-    capabilities:
-      majorVersion: 1
-      minorVersion: 19
+  - it: is a stateful set
+    template: csi-controller-rclone.yaml
     asserts:
       - isKind:
           of: StatefulSet
 
-  - it: can set resources (1.19)
-    template: 1.19-csi-controller-rclone.yaml
-    capabilities:
-      majorVersion: 1
-      minorVersion: 19
+  - it: can set resources
+    template: csi-controller-rclone.yaml
     set:
       controller:
+        provisioner:
+          resources:
+            requests:
+              cpu: 111m
         attacher:
           resources:
             requests:
@@ -30,17 +28,17 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].resources.requests.cpu
-          value: 123m
+          value: 111m
       - equal:
           path: spec.template.spec.containers[1].resources.requests.cpu
+          value: 123m
+      - equal:
+          path: spec.template.spec.containers[2].resources.requests.cpu
           value: 789m
 
-  - it: can set service account annotations (1.19)
-    template: 1.19-csi-controller-rbac.yaml
+  - it: can set service account annotations
+    template: csi-controller-rbac.yaml
     documentIndex: 0
-    capabilities:
-      majorVersion: 1
-      minorVersion: 19
     set:
       controller:
         serviceAccount:
