@@ -12,6 +12,13 @@ silta-release:
     # Allows to modify How long should This release be active until downscaled. Value examples: 10y, 4w, 1h
     # releaseMinAge: '1w'
     releaseMinAge: ''
+    # Downscaled page template, available placeholders: {{ launch }}, {{ environmentName }}, {{ hostname }}, {{ styles }}
+    placeholder:
+      template: ""
+    # Downscaled page credentials, defaults to nginx.basicauth.credentials
+    basicAuth:
+      username: ""
+      password: ""
 
 # ArgoCD deployment mode. The ArgoCD platform chart sets this to true; the
 # CircleCI/Flux (legacy Silta) flow leaves it false.
@@ -439,6 +446,8 @@ php:
         memory: 488Mi
 
   # Pass additional environment variables to all php containers as key-value pairs.
+  # Plain values are stored in the <release>-php-env Secret and read from there.
+  # Values referencing other variables ("$(VAR)") and valueFrom entries stay in the pod spec.
   env: {}
 
   # The hashsalt can be provided if you need to import an existing database and preserve the ability for
@@ -526,6 +535,10 @@ shell:
   image: 'you need to pass in a value for shell.image to your helm chart'
   # Values for the SSH gitAuth.
   gitAuth:
+    # The cluster's SSH access, as silta-cluster's gitAuth.mode. Sets the SSH and rsync commands in the
+    # deployment notes and the PR comment. bridge: the SSH gateway form (<env>-shell.<namespace>@ssh.<clusterDomain>).
+    # openssh: the jump-host form (-J www-admin@ssh.<clusterDomain>), for clusters without the SSH bridge.
+    mode: openssh
     # Project's git repository URL
     repositoryUrl: 'you need to pass in a value for shell.gitAuth.repositoryUrl to your helm chart'
     outsideCollaborators: true

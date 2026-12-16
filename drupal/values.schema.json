@@ -480,6 +480,7 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "mode": { "type": "string", "enum": ["openssh", "bridge"] },
             "keyserver": {
               "type": "object",
               "additionalProperties": false,

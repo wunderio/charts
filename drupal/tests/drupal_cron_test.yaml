@@ -62,7 +62,10 @@ tests:
           path: spec.jobTemplate.spec.template.spec.containers[0].env
           content:
             name: foo
-            value: bar
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: foo
 
   - it: has public files mounted (without provisioner)
     template: drupal-cron.yaml

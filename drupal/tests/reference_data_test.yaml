@@ -219,7 +219,10 @@ tests:
         path: spec.jobTemplate.spec.template.spec.containers[0].env
         content:
           name: foo
-          value: bar
+          valueFrom:
+            secretKeyRef:
+              name: RELEASE-NAME-php-env
+              key: foo
     - template: reference-data-cron.yaml
       contains:
         path: spec.jobTemplate.spec.template.spec.volumes

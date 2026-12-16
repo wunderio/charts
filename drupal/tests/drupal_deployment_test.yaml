@@ -69,89 +69,138 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: string_with_double_quotes
-            value: This is a string.
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: string_with_double_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: string_with_single_quotes
-            value: This is a string.
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: string_with_single_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: string_without_quotes
-            value: This is a string.
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: string_without_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: special_char_with_double_quotes
-            value:  |
-              This is a
-              string.
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: special_char_with_double_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: special_char_with_single_quotes
-            value: This is a\nstring.\n
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: special_char_with_single_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: special_char_without_quotes
-            value: This is a\nstring.\n
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: special_char_without_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: integer_without_quotes
-            value: "12345"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: integer_without_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: integer_with_double_quotes
-            value: "12345"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: integer_with_double_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: integer_with_single_quotes
-            value: "12345"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: integer_with_single_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: float_without_quotes
-            value: "3.14159"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: float_without_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: float_with_double_quotes
-            value: "3.14159"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: float_with_double_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: float_with_single_quotes
-            value: "3.14159"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: float_with_single_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: boolean_without_quotes
-            value: "true"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: boolean_without_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: boolean_with_double_quotes
-            value: "true"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: boolean_with_double_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: boolean_with_single_quotes
-            value: "true"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: boolean_with_single_quotes
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: boolean_on
-            value: "on"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: boolean_on
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: boolean_off
-            value: "off"
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: boolean_off
       - contains:
           path: spec.template.spec.containers[0].env
           content:

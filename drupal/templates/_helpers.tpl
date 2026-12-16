@@ -305,7 +305,7 @@ Name of the Secret holding the nginx basic auth user file (key ".htaccess").
 {{- end }}
 
 {{- define "drupal.pre-release-env" }}
-{{- include "drupal.env-common" (merge (dict "optionalSecrets" true) .) }}
+{{- include "drupal.env-common" (merge (dict "optionalSecrets" true "preRelease" true) .) }}
 {{- end }}
 
 {{- define "drupal.env-common" }}
@@ -407,14 +407,7 @@ Name of the Secret holding the nginx basic auth user file (key ".htaccess").
   value: "3310"
 {{- end }}
 # Environment overrides via values file
-{{- range $key, $val := .Values.php.env }}
-- name: {{ $key }}
-{{- if or (kindIs "string" $val) (kindIs "int" $val) (kindIs "float64" $val) (kindIs "bool" $val) (kindIs "invalid" $val) }}
-  value: {{ $val | quote }}
-{{- else }}
-  {{ $val | toYaml | indent 4 | trim }}
-{{- end }}
-{{- end }}
+{{- include "drupal.php-user-env" (dict "Values" .Values "secretName" (include "drupal.php-env.secretName" .)) }}
 {{- range $index, $mount := $.Values.mounts }}
 {{- if eq $mount.enabled true }}
 - name: {{ regexReplaceAll "[^[:alnum:]]" $index "_" | upper }}_PATH
@@ -1064,7 +1057,7 @@ Credentials are in the Secret `{{ .Values.nginx.basicauth.existingSecret }}`.
 **SSH connection** (limited access through VPN):
 
 ```
-ssh {{ include "drupal.shellHost" . }} -J {{ include "drupal.jumphost" . }}
+{{ include "drupal.sshCommand" . }}
 ```
 
 <details>
@@ -1072,34 +1065,89 @@ ssh {{ include "drupal.shellHost" . }} -J {{ include "drupal.jumphost" . }}
 
 **Downloading database:**
 ```
-ssh {{ include "drupal.shellHost" . }} -J {{ include "drupal.jumphost" . }} "drush sql-dump" > {{ .Release.Namespace }}-{{ .Release.Name }}.sql
+{{ include "drupal.sshCommand" . }} "drush sql-dump" > {{ .Release.Namespace }}-{{ .Release.Name }}.sql
 ```
 {{ range $index, $mount := .Values.mounts -}}
 {{ if eq $mount.enabled true -}}
 {{- $mountPath := ternary $mount.mountPath (printf "%s/" $mount.mountPath) (hasSuffix "/" $mount.mountPath) -}}
 **Downloading files from {{ $index }}:**
 ```
-rsync -azv -e 'ssh -A -J {{ include "drupal.jumphost" $ }}' {{ include "drupal.shellHost" $ }}:{{ $mountPath }} {{ $.Release.Namespace }}-mounts/{{ $index }}
+rsync -azv {{ include "drupal.rsyncShell" $ }}{{ include "drupal.rsyncHost" $ }}:{{ $mountPath }} {{ $.Release.Namespace }}-mounts/{{ $index }}
 ```
 {{ end }}
 {{ end -}}
 **Downloading any file or folder:**
 ```
-rsync -chavzP -e "ssh -A -J {{ include "drupal.jumphost" . }}" {{ include "drupal.shellHost" . }}:/app/remote-filename ./
+rsync -chavzP {{ include "drupal.rsyncShell" . }}{{ include "drupal.rsyncHost" . }}:/app/remote-filename ./
 ```
 
 **Importing database** (use with caution!):
 ```
-ssh {{ include "drupal.shellHost" . }} -J {{ include "drupal.jumphost" . }} "drush sql-cli" < {{ .Release.Namespace }}-{{ .Release.Name }}.sql
+{{ include "drupal.sshCommand" . }} "drush sql-cli" < {{ .Release.Namespace }}-{{ .Release.Name }}.sql
 ```
 {{ range $index, $mount := .Values.mounts -}}
 {{ if eq $mount.enabled true -}}
 **Uploading files to {{ $index }}:**
 ```
-rsync -azv --temp-dir=/tmp/ -e 'ssh -A -J {{ include "drupal.jumphost" $ }}' {{ $.Release.Namespace }}-mounts/{{ $index }}/ {{ include "drupal.shellHost" $ }}:{{ $mount.mountPath }}
+rsync -azv --temp-dir=/tmp/ {{ include "drupal.rsyncShell" $ }}{{ $.Release.Namespace }}-mounts/{{ $index }}/ {{ include "drupal.rsyncHost" $ }}:{{ $mount.mountPath }}
 ```
 {{ end }}
 {{ end -}}
 </details>
 {{- end -}}
 {{- end -}}
+
+{{- /* "true" when an env value is a plain scalar (or null). */}}
+{{- define "drupal.php-env.isPlain" -}}
+{{- if or (kindIs "string" .) (kindIs "int" .) (kindIs "int64" .) (kindIs "float64" .) (kindIs "bool" .) (kindIs "invalid" .) }}true{{ end -}}
+{{- end }}
+
+{{- /* The php.env entries that go into a Secret, as YAML (name: value). Values referencing other variables with $(...) stay plain, Kubernetes only expands those in value. */}}
+{{- define "drupal.php-env.secretData" -}}
+{{- $data := dict -}}
+{{- range $key, $val := .Values.php.env -}}
+{{- if include "drupal.php-env.isPlain" $val -}}
+{{- $str := ternary "" (toString $val) (kindIs "invalid" $val) -}}
+{{- if not (contains "$(" $str) -}}
+{{- if not (regexMatch "^[-._a-zA-Z0-9]+$" (toString $key)) -}}
+{{- fail (printf "php.env %q can't be stored in a Secret (keys may only contain letters, digits, '-', '_' and '.'); keep it plain with {value: ...}" $key) -}}
+{{- end -}}
+{{- $_ := set $data (toString $key) $str -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- toYaml $data -}}
+{{- end }}
+
+{{- /*
+Secret the php.env values are read from. Under plain Helm the pre-release Job is
+a pre-upgrade hook that runs before the release's resources are applied, so the
+regular Secret is missing or still holds the previous values; it gets its own
+hook Secret. ArgoCD applies the regular Secret (wave 0) before the Job (wave 1).
+*/}}
+{{- define "drupal.php-env.secretName" -}}
+{{- if and .preRelease (not .Values.argocd.enabled) -}}
+{{ .Release.Name }}-php-env-pre-release
+{{- else -}}
+{{ .Release.Name }}-php-env
+{{- end -}}
+{{- end }}
+
+{{- /* php.env entries for a container. Args: dict Values, secretName. */}}
+{{- define "drupal.php-user-env" -}}
+{{- $secret := fromYaml (include "drupal.php-env.secretData" .) -}}
+{{- $secretName := .secretName -}}
+{{- range $key, $val := .Values.php.env }}
+- name: {{ $key }}
+{{- if hasKey $secret (toString $key) }}
+  valueFrom:
+    secretKeyRef:
+      name: {{ $secretName }}
+      key: {{ $key }}
+{{- else if include "drupal.php-env.isPlain" $val }}
+  value: {{ $val | quote }}
+{{- else }}
+  {{ $val | toYaml | indent 4 | trim }}
+{{- end }}
+{{- end }}
+{{- end }}

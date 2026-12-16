@@ -75,3 +75,55 @@ tests:
       - notMatchRegex:
           path: spec.template.spec.containers[0].args[0]
           pattern: "/issues/\\$\\{PR_NUMBER\\}/comments/"
+
+  # Clusters whose silta-cluster runs the SSH bridge take SSH at their gateway, with the shell pod in the user name.
+  - it: gives SSH and rsync commands in the SSH gateway form with shell.gitAuth.mode bridge
+    template: github-pr-comment.yaml
+    documentIndex: 1
+    release:
+      name: pr-5
+      namespace: client-fi-test
+    set:
+      clusterDomain: dev.example.com
+      shell.enabled: true
+      shell.gitAuth.mode: bridge
+      silta-release.github.prComment.prNumber: "5"
+      silta-release.github.prComment.repository: wunderio/client-fi-test
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - matchRegex:
+          path: data["comment-body.txt"]
+          pattern: "\nssh pr-5-shell\\.client-fi-test@ssh\\.dev\\.example\\.com\n"
+      - matchRegex:
+          path: data["comment-body.txt"]
+          pattern: "ssh pr-5-shell\\.client-fi-test@ssh\\.dev\\.example\\.com \"drush sql-dump\""
+      - matchRegex:
+          path: data["comment-body.txt"]
+          pattern: "rsync -chavzP pr-5-shell\\.client-fi-test@ssh\\.dev\\.example\\.com:/app/remote-filename \\./"
+      - notMatchRegex:
+          path: data["comment-body.txt"]
+          pattern: " -J |www-admin@"
+
+  # The jump-host form stays the default: clusters without the SSH bridge take only that one.
+  - it: gives SSH and rsync commands in the jump-host form by default
+    template: github-pr-comment.yaml
+    documentIndex: 1
+    release:
+      name: pr-5
+      namespace: client-fi-test
+    set:
+      clusterDomain: dev.example.com
+      shell.enabled: true
+      silta-release.github.prComment.prNumber: "5"
+      silta-release.github.prComment.repository: wunderio/client-fi-test
+    asserts:
+      - matchRegex:
+          path: data["comment-body.txt"]
+          pattern: "\nssh www-admin@pr-5-shell\\.client-fi-test -J www-admin@ssh\\.dev\\.example\\.com\n"
+      - matchRegex:
+          path: data["comment-body.txt"]
+          pattern: "rsync -chavzP -e 'ssh -A -J www-admin@ssh\\.dev\\.example\\.com' www-admin@pr-5-shell\\.client-fi-test:/app/remote-filename \\./"
+      - notMatchRegex:
+          path: data["comment-body.txt"]
+          pattern: "@ssh\\.dev\\.example\\.com:"

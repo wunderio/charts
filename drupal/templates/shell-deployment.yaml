@@ -30,6 +30,10 @@ spec:
         shell-cm-checksum: {{ include (print $.Template.BasePath "/shell-configmap.yaml") . | sha256sum }}
         shell-sec-checksum: {{ include (print $.Template.BasePath "/shell-secret.yaml") . | sha256sum }}
         drupal-sec-checksum: {{ include (print $.Template.BasePath "/drupal-secret.yaml") . | sha256sum }}
+        {{- $phpEnv := include "drupal.php-env.secretData" . }}
+        {{- if ne $phpEnv "{}" }}
+        php-env-checksum: {{ $phpEnv | sha256sum }}
+        {{- end }}
     spec:
       enableServiceLinks: false
       containers:

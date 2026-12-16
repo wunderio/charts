@@ -55,6 +55,36 @@ www-admin@ssh.{{ .Values.clusterDomain }}
 www-admin@{{ template "drupal.environment.hostname" . }}-shell.{{ .Release.Namespace }}
 {{- end -}}
 
+# The SSH gateway (silta-cluster gitAuth.mode bridge) takes the shell pod in the user name, so no jump host is needed.
+{{- define "drupal.sshGateway" -}}
+{{ template "drupal.environment.hostname" . }}-shell.{{ .Release.Namespace }}@ssh.{{ .Values.clusterDomain }}
+{{- end -}}
+
+# SSH command for the shell: the gateway form with shell.gitAuth.mode bridge, otherwise the jump-host form.
+{{- define "drupal.sshCommand" -}}
+{{- if eq .Values.shell.gitAuth.mode "bridge" -}}
+ssh {{ include "drupal.sshGateway" . }}
+{{- else -}}
+ssh {{ include "drupal.shellHost" . }} -J {{ include "drupal.jumphost" . }}
+{{- end -}}
+{{- end -}}
+
+# rsync's remote shell option, with a trailing space; the gateway needs none.
+{{- define "drupal.rsyncShell" -}}
+{{- if ne .Values.shell.gitAuth.mode "bridge" -}}
+-e 'ssh -A -J {{ include "drupal.jumphost" . }}' {{ "" }}
+{{- end -}}
+{{- end -}}
+
+# rsync's remote host for the shell.
+{{- define "drupal.rsyncHost" -}}
+{{- if eq .Values.shell.gitAuth.mode "bridge" -}}
+{{ include "drupal.sshGateway" . }}
+{{- else -}}
+{{ include "drupal.shellHost" . }}
+{{- end -}}
+{{- end -}}
+
 {{- define "drupal.endpoint" -}}
 {{- if .Values.varnish.enabled -}}
 {{ .Release.Name }}-varnish.{{ .Release.Namespace }}.svc.cluster.local:80

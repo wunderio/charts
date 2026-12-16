@@ -598,6 +598,7 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "mode": { "type": "string", "enum": ["openssh", "bridge"] },
             "apiToken": { "type": "string" },
             "keyserver": {
               "type": "object",

@@ -31,6 +31,13 @@ app: simple
 silta-release:
   downscaler:
     enabled: true
+    # Downscaled page template, available placeholders: {{ launch }}, {{ environmentName }}, {{ hostname }}, {{ styles }}
+    placeholder:
+      template: ""
+    # Downscaled page credentials, defaults to nginx.basicauth.credentials
+    basicAuth:
+      username: ""
+      password: ""
 
 # How many instances of the resulting pod should be in our Kubernetes deployment.
 # A single pod (the default value) is good for development environments to minimise resource usage.

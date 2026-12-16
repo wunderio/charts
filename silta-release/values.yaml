@@ -2,6 +2,15 @@
 # Keep track of the git branch from which the release was created.
 branchName: ""
 
+downscaler:
+  placeholder:
+    # Custom placeholder page HTML
+    template: ""
+  # Downscaled page credentials, defaults to nginx.basicauth.credentials
+  basicAuth:
+    username: ""
+    password: ""
+
 # GitHub PR-comment Job (posts the preview-environment URL on the pull request).
 # Rendered only when github.prComment.prNumber is set — the ArgoCD platform chart
 # injects these for PR environments via the parent's `silta-release.github` key.
