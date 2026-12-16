@@ -22,9 +22,9 @@ dependencies:
   version: 13.2.24
 - name: silta-release
   repository: file://../silta-release
-  version: 1.2.0
+  version: 1.3.0
 - name: redis
   repository: https://storage.googleapis.com/charts.wdr.io
   version: 19.1.5
-digest: sha256:764f25c696e548496b7ea815767c988dc010408b2e7e1d06ce544642d588085b
-generated: "2026-11-02T14:09:11.757425429+02:00"
+digest: sha256:8137d2d13550ff6d1c13eefee5e51115642f7209d65ee08ee1b6f926defabc75
+generated: "2026-12-16T14:46:36.844177283+02:00"
