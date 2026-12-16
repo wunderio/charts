@@ -531,15 +531,14 @@ php:
 shell:
   enabled: true
 
-  # SSH and rsync commands in the deployment notes and the PR comment. true: the SSH gateway form
-  # (<env>-shell.<namespace>@ssh.<clusterDomain>), for clusters whose silta-cluster runs the SSH bridge
-  # (gitAuth.mode: bridge). false: the jump-host form (-J www-admin@ssh.<clusterDomain>), for clusters without it.
-  sshGateway: false
-
   # The docker image to be used. This is typically passed by your CI system using the --set parameter.
   image: 'you need to pass in a value for shell.image to your helm chart'
   # Values for the SSH gitAuth.
   gitAuth:
+    # The cluster's SSH access, as silta-cluster's gitAuth.mode. Sets the SSH and rsync commands in the
+    # deployment notes and the PR comment. bridge: the SSH gateway form (<env>-shell.<namespace>@ssh.<clusterDomain>).
+    # openssh: the jump-host form (-J www-admin@ssh.<clusterDomain>), for clusters without the SSH bridge.
+    mode: openssh
     # Project's git repository URL
     repositoryUrl: 'you need to pass in a value for shell.gitAuth.repositoryUrl to your helm chart'
     outsideCollaborators: true

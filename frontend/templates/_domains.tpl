@@ -38,12 +38,12 @@
 www-admin@ssh.{{ .Values.clusterDomain }}
 {{- end -}}
 
-# SSH host of a service's shell, called with (dict "root" $ "service" <service name>). With shell.sshGateway, the
+# SSH host of a service's shell, called with (dict "root" $ "service" <service name>). With shell.gitAuth.mode bridge, the
 # SSH gateway form (silta-cluster gitAuth.mode bridge: the shell in the user name); otherwise the in-cluster name,
 # reached through the jump host.
 {{- define "frontend.sshHost" -}}
 {{- $shell := printf "%s-shell-%s.%s" (include "frontend.environment.hostname" .root) .service .root.Release.Namespace -}}
-{{- if .root.Values.shell.sshGateway -}}
+{{- if eq .root.Values.shell.gitAuth.mode "bridge" -}}
 {{ $shell }}@ssh.{{ .root.Values.clusterDomain }}
 {{- else -}}
 www-admin@{{ $shell }}
@@ -52,12 +52,12 @@ www-admin@{{ $shell }}
 
 # ssh's jump-host option, with a leading space; the gateway needs none.
 {{- define "frontend.sshJump" -}}
-{{- if not .Values.shell.sshGateway }} -J {{ include "frontend.jumphost" . }}{{ end -}}
+{{- if ne .Values.shell.gitAuth.mode "bridge" }} -J {{ include "frontend.jumphost" . }}{{ end -}}
 {{- end -}}
 
 # rsync's remote shell option, with a trailing space; the gateway needs none.
 {{- define "frontend.rsyncShell" -}}
-{{- if not .Values.shell.sshGateway }}-e 'ssh -A -J {{ include "frontend.jumphost" . }}' {{ end -}}
+{{- if ne .Values.shell.gitAuth.mode "bridge" }}-e 'ssh -A -J {{ include "frontend.jumphost" . }}' {{ end -}}
 {{- end -}}
 
 {{- define "frontend.endpoint" }}

@@ -4,14 +4,14 @@ templates:
 tests:
 
   # Clusters whose silta-cluster runs the SSH bridge take SSH at their gateway, with the shell pod in the user name.
-  - it: gives SSH and rsync commands in the SSH gateway form with shell.sshGateway
+  - it: gives SSH and rsync commands in the SSH gateway form with shell.gitAuth.mode bridge
     release:
       name: main
       namespace: client-fi-test
     set:
       clusterDomain: dev.example.com
       shell.enabled: true
-      shell.sshGateway: true
+      shell.gitAuth.mode: bridge
     asserts:
       - matchRegexRaw:
           pattern: "\n  ssh main-shell\\.client-fi-test@ssh\\.dev\\.example\\.com\n"

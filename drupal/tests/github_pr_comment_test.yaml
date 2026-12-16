@@ -77,7 +77,7 @@ tests:
           pattern: "/issues/\\$\\{PR_NUMBER\\}/comments/"
 
   # Clusters whose silta-cluster runs the SSH bridge take SSH at their gateway, with the shell pod in the user name.
-  - it: gives SSH and rsync commands in the SSH gateway form with shell.sshGateway
+  - it: gives SSH and rsync commands in the SSH gateway form with shell.gitAuth.mode bridge
     template: github-pr-comment.yaml
     documentIndex: 1
     release:
@@ -86,7 +86,7 @@ tests:
     set:
       clusterDomain: dev.example.com
       shell.enabled: true
-      shell.sshGateway: true
+      shell.gitAuth.mode: bridge
       silta-release.github.prComment.prNumber: "5"
       silta-release.github.prComment.repository: wunderio/client-fi-test
     asserts:

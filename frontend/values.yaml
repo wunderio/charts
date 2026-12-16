@@ -359,11 +359,11 @@ mounts: {}
 # Note: Shell only works when the base image wunderio/silta-node is used!
 shell:
   enabled: false
-  # SSH and rsync commands in the deployment notes. true: the SSH gateway form
-  # (<env>-shell-<service>.<namespace>@ssh.<clusterDomain>), for clusters whose silta-cluster runs the SSH bridge
-  # (gitAuth.mode: bridge). false: the jump-host form (-J www-admin@ssh.<clusterDomain>), for clusters without it.
-  sshGateway: false
   gitAuth:
+    # The cluster's SSH access, as silta-cluster's gitAuth.mode. Sets the SSH and rsync commands in the
+    # deployment notes. bridge: the SSH gateway form (<env>-shell-<service>.<namespace>@ssh.<clusterDomain>).
+    # openssh: the jump-host form (-J www-admin@ssh.<clusterDomain>), for clusters without the SSH bridge.
+    mode: openssh
     apiToken: ''
     # Project's git repository URL
     repositoryUrl: ''
