@@ -11,6 +11,16 @@ spec:
     - port: 80
   selector:
     name: {{ .Release.Name }}-ssh-key-server
+{{- if not .Values.sshKeyServer.existingSecret }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Release.Name }}-ssh-key-server-env
+type: Opaque
+data:
+  {{- include "silta-cluster.sshKeyServer.envSecretData" . | nindent 2 }}
+{{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -25,6 +35,10 @@ spec:
     metadata:
       labels:
         name: {{ .Release.Name }}-ssh-key-server
+      {{- if not .Values.sshKeyServer.existingSecret }}
+      annotations:
+        envSecret-checksum: {{ include "silta-cluster.sshKeyServer.envSecretData" . | sha256sum }}
+      {{- end }}
     spec:
       enableServiceLinks: false
       containers:
@@ -52,11 +66,17 @@ spec:
                 key: apiPassword
           {{- else }}
           - name: GITAUTH_API_TOKEN
-            value: {{ required "A valid .Values.sshKeyServer.gitauthApiToken entry required!" .Values.sshKeyServer.gitauthApiToken | quote }}
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Release.Name }}-ssh-key-server-env
+                key: GITAUTH_API_TOKEN
           - name: KEYS_SERVER_API_USERNAME
             value: {{ required "A valid .Values.sshKeyServer.computeZone entry required!" .Values.sshKeyServer.apiUsername | quote }}
           - name: KEYS_SERVER_API_PASSWORD
-            value: {{ required "A valid .Values.sshKeyServer.clusterName entry required!" .Values.sshKeyServer.apiPassword | quote }}
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Release.Name }}-ssh-key-server-env
+                key: KEYS_SERVER_API_PASSWORD
           {{- end }}
         resources:
           {{- .Values.sshKeyServer.resources | toYaml | nindent 10 }}
