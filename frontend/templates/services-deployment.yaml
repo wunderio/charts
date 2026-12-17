@@ -28,7 +28,7 @@ spec:
       annotations:
         # We use a checksum to redeploy the pods when the configMap changes.
         configMap-checksum: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
-        {{- $envSecret := include "services.envSecretData" (dict "Values" $.Values "service" $service) }}
+        {{- $envSecret := include "services.envSecretData" (dict "Values" $.Values "Release" $.Release "service" $service) }}
         {{- if ne $envSecret "{}" }}
         # And when a value in the service's env Secret changes.
         envSecret-checksum: {{ $envSecret | sha256sum }}

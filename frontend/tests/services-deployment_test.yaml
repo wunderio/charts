@@ -527,3 +527,46 @@ tests:
                 name: RELEASE-NAME-foo-env
                 key: TOKEN
 
+
+  - it: keeps env names the chart sets itself as plain values
+    template: services-deployment.yaml
+    set:
+      services:
+        foo:
+          env:
+            PORT: "8080"
+            RELEASE_NAME: custom
+            foo_HOST: custom-host:3000
+            TOKEN: s3cret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PORT
+            value: "8080"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: RELEASE_NAME
+            value: custom
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: foo_HOST
+            value: custom-host:3000
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PORT
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-foo-env
+                key: PORT
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-foo-env
+                key: TOKEN

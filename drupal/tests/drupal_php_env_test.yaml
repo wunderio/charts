@@ -119,3 +119,77 @@ tests:
               secretKeyRef:
                 name: RELEASE-NAME-php-env
                 key: TOKEN
+
+  - it: keeps php.env names the chart sets from mounts as plain values
+    templates:
+      - drupal-deployment.yaml
+      - shell-deployment.yaml
+    set:
+      mounts.private-files.enabled: true
+      php.env:
+        PRIVATE_FILES_PATH: /app/private
+        PUBLIC_FILES_PATH: /app/web/sites/default/files
+        TOKEN: s3cret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PRIVATE_FILES_PATH
+            value: /app/private
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PUBLIC_FILES_PATH
+            value: /app/web/sites/default/files
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PRIVATE_FILES_PATH
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: PRIVATE_FILES_PATH
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PUBLIC_FILES_PATH
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: PUBLIC_FILES_PATH
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: TOKEN
+
+  - it: keeps other php.env names the chart sets itself as plain values
+    templates:
+      - drupal-deployment.yaml
+      - shell-deployment.yaml
+    set:
+      php.env:
+        PROJECT_NAME: custom
+        ERROR_LEVEL: verbose
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PROJECT_NAME
+            value: custom
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ERROR_LEVEL
+            value: verbose
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PROJECT_NAME
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: PROJECT_NAME
