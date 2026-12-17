@@ -1,0 +1,37 @@
+suite: mariadb probes
+templates:
+  - charts/mariadb/templates/master-statefulset.yaml
+tests:
+  - it: gives the mariadb liveness probe a 5s timeout and 6 failures by default
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.timeoutSeconds
+          value: 5
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.failureThreshold
+          value: 6
+
+  - it: gives the mariadb readiness probe a 5s timeout by default
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.timeoutSeconds
+          value: 5
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.failureThreshold
+          value: 3
+
+  - it: lets a project override the mariadb probe timings
+    set:
+      mariadb.master.livenessProbe.timeoutSeconds: 10
+      mariadb.master.livenessProbe.failureThreshold: 3
+      mariadb.master.readinessProbe.timeoutSeconds: 2
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.timeoutSeconds
+          value: 10
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.failureThreshold
+          value: 3
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.timeoutSeconds
+          value: 2
