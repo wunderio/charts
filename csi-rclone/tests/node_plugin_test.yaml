@@ -1,0 +1,63 @@
+suite: CSI Node Plugin
+templates:
+  - csi-nodeplugin-rbac.yaml
+  - csi-nodeplugin-rclone.yaml
+tests:
+  - it: is a daemon
+    template: csi-nodeplugin-rclone.yaml
+    asserts:
+      - isKind:
+          of: DaemonSet
+
+  - it: can set resources
+    template: csi-nodeplugin-rclone.yaml
+    set:
+      nodePlugin:
+        registrar:
+          resources:
+            requests:
+              cpu: 123m
+        rclone:
+          resources:
+            requests:
+              cpu: 456m
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: 123m
+      - equal:
+          path: spec.template.spec.containers[1].resources.requests.cpu
+          value: 456m
+
+  - it: can set service account annotations
+    template: csi-nodeplugin-rbac.yaml
+    documentIndex: 0
+    set:
+      nodePlugin:
+        serviceAccount:
+          annotations:
+            hello: world
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            hello: world
+
+  - it: allows stale mount recovery to delete pods
+    template: csi-nodeplugin-rbac.yaml
+    documentIndex: 1
+    asserts:
+      - isKind:
+          of: ClusterRole
+      - contains:
+          path: rules
+          content:
+            apiGroups: [""]
+            resources: ["pods"]
+            verbs: ["get", "list", "delete"]
+
+  - it: has no postStart umount hook
+    template: csi-nodeplugin-rclone.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[1].lifecycle
