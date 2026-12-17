@@ -749,6 +749,14 @@ mariadb:
         memory: 366Mi
       limits:
         memory: 488Mi
+    # The subchart's 1s probe timeout is too tight on busy shared nodes: a
+    # loaded but healthy MariaDB misses it and gets restarted, e.g. mid
+    # reference data import. A hung database is still restarted within ~60s.
+    livenessProbe:
+      timeoutSeconds: 5
+      failureThreshold: 6
+    readinessProbe:
+      timeoutSeconds: 5
     extraInitContainers: |
       - name: dbinfo
         image: busybox:stable
