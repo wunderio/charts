@@ -165,3 +165,31 @@ tests:
               secretKeyRef:
                 name: RELEASE-NAME-php-env
                 key: TOKEN
+
+  - it: keeps other php.env names the chart sets itself as plain values
+    templates:
+      - drupal-deployment.yaml
+      - shell-deployment.yaml
+    set:
+      php.env:
+        PROJECT_NAME: custom
+        ERROR_LEVEL: verbose
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PROJECT_NAME
+            value: custom
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ERROR_LEVEL
+            value: verbose
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PROJECT_NAME
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-php-env
+                key: PROJECT_NAME

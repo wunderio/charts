@@ -407,7 +407,9 @@ Name of the Secret holding the nginx basic auth user file (key ".htaccess").
   value: "3310"
 {{- end }}
 # Environment overrides via values file
-{{- include "drupal.php-user-env" (dict "Values" .Values "secretName" (include "drupal.php-env.secretName" .)) }}
+{{- if not .chartEnvOnly }}
+{{- include "drupal.php-user-env" (merge (dict "secretName" (include "drupal.php-env.secretName" .)) .) }}
+{{- end }}
 {{- range $index, $mount := $.Values.mounts }}
 {{- if eq $mount.enabled true }}
 - name: {{ regexReplaceAll "[^[:alnum:]]" $index "_" | upper }}_PATH
@@ -1105,15 +1107,13 @@ rsync -azv --temp-dir=/tmp/ {{ include "drupal.rsyncShell" $ }}{{ $.Release.Name
 {{- /* The php.env entries that go into a Secret, as YAML (name: value). Values referencing other variables with $(...) stay plain, Kubernetes only expands those in value. */}}
 {{- define "drupal.php-env.secretData" -}}
 {{- $data := dict -}}
-{{- /* Names the chart sets itself from enabled mounts (PRIVATE_FILES_PATH, ...). A php.env entry with one of these names stays a plain value, as before 1.45.0: a secretKeyRef next to the chart's own value gives the container a duplicate name with both value and valueFrom, which Kubernetes can't patch. */}}
-{{- $mountEnv := dict -}}
-{{- range $index, $mount := .Values.mounts -}}
-{{- if eq $mount.enabled true -}}
-{{- $_ := set $mountEnv (printf "%s_PATH" (regexReplaceAll "[^[:alnum:]]" $index "_" | upper)) true -}}
-{{- end -}}
+{{- /* Names the chart sets itself in drupal.env-common (PROJECT_NAME, ERROR_LEVEL, PRIVATE_FILES_PATH, ...). A php.env entry with one of these names stays a plain value, as before 1.45.0: a secretKeyRef next to the chart's own value gives the container a duplicate name with both value and valueFrom, which Kubernetes can't patch. */}}
+{{- $chartOwned := dict -}}
+{{- range regexFindAll "(?m)^\\s*- name: ['\"]?[^'\"\\s]+" (include "drupal.env-common" (merge (dict "chartEnvOnly" true) .)) -1 -}}
+{{- $_ := set $chartOwned (regexReplaceAll "^\\s*- name: ['\"]?" . "") true -}}
 {{- end -}}
 {{- range $key, $val := .Values.php.env -}}
-{{- if and (include "drupal.php-env.isPlain" $val) (not (hasKey $mountEnv (toString $key))) -}}
+{{- if and (include "drupal.php-env.isPlain" $val) (not (hasKey $chartOwned (toString $key))) -}}
 {{- $str := ternary "" (toString $val) (kindIs "invalid" $val) -}}
 {{- if not (contains "$(" $str) -}}
 {{- if not (regexMatch "^[-._a-zA-Z0-9]+$" (toString $key)) -}}
@@ -1140,7 +1140,7 @@ hook Secret. ArgoCD applies the regular Secret (wave 0) before the Job (wave 1).
 {{- end -}}
 {{- end }}
 
-{{- /* php.env entries for a container. Args: dict Values, secretName. */}}
+{{- /* php.env entries for a container. Args: the chart context plus secretName. */}}
 {{- define "drupal.php-user-env" -}}
 {{- $secret := fromYaml (include "drupal.php-env.secretData" .) -}}
 {{- $secretName := .secretName -}}
